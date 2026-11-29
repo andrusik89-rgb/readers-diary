@@ -1117,6 +1117,13 @@ $('cidin').value = getClientId();
 $('cidsave').addEventListener('click', () => { wr('bookdiary_cid', $('cidin').value.trim()); paintSync(tr('key_saved')); });
 $('gsign').addEventListener('click', () => { rd('bookdiary_gwho') ? signOut() : signIn(); });
 $('gsync').addEventListener('click', () => syncNow(true));
+// Refresh this device from Drive while the app is open and its short-lived OAuth token is valid.
+const refreshFromDrive = () => {
+  if (document.visibilityState === 'visible' && rd('bookdiary_gwho') && tokenOk()) syncNow(false);
+};
+setInterval(refreshFromDrive, 15000);
+document.addEventListener('visibilitychange', refreshFromDrive);
+window.addEventListener('focus', refreshFromDrive);
 
 function renderKeyStatus(msg){
   let k = ''; try { k = localStorage.getItem('bookdiary_gkey') || ''; } catch(e) {}
