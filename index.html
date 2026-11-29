@@ -294,8 +294,8 @@ const I18N = {
     sync_status_off:'Not signed in. Your books are stored only on this device.', sync_status_in:'Signed in as {who}.', sync_last:'Last synced: {t}.',
     sync_pending:'Changes are not synced yet: tap “Sync now”.', sync_ok_push:'Saved to your Google Drive.', sync_ok_pull:'Loaded your books from Google Drive.', sync_uptodate:'Already up to date.',
     sync_conflict:'This device and Google Drive both have data.\n\nOK: keep this device’s data (replaces the Drive copy).\nCancel: load the Drive copy (replaces this device’s data).',
-    sync_err:'Sync failed: {msg}', sync_file:'This page is open as a local file. Google sign-in only works from a web address (https://…).', sync_nocid:'Paste your Google client ID first and tap Save.',
-    sync_help:'Your books are saved in a hidden folder of your own Google Drive. Signing in only lets this app read and write that folder. The API key and client ID stay on each device.', tags_all:'Books tagged with all of: {tags}',
+    sync_err:'Sync failed: {msg}', sync_file:'This page is open as a local file. Google sign-in only works from a web address (https://…).', sync_nocid:'Google sign-in is not configured.',
+    sync_help:'Your books are saved in a hidden folder of your own Google Drive. Signing in only lets this app read and write that folder. The public Google client ID is built into the app; the Books API key stays on this device.', tags_all:'Books tagged with all of: {tags}',
     by_author:'Books by “{q}”', about_author:'About “{q}” and related', rm_tag:'Remove this tag',
     my_books:'My books', ph_profile:'Search my books…', sort_by:'Sort by', sort_title:'Title', sort_added:'Date added', sort_rating:'Rating',
     shelf_empty:'No books on this shelf yet.', shelves_empty:'Your shelves are empty. Open “Find Book”, pick a book and mark it as read, reading or to-read.',
@@ -329,8 +329,8 @@ const I18N = {
     sync_status_off:'Вы не вошли. Книги хранятся только на этом устройстве.', sync_status_in:'Вы вошли как {who}.', sync_last:'Последняя синхронизация: {t}.',
     sync_pending:'Есть несинхронизированные изменения: нажмите «Синхронизировать».', sync_ok_push:'Сохранено в ваш Google Диск.', sync_ok_pull:'Данные загружены из Google Диска.', sync_uptodate:'Уже синхронизировано.',
     sync_conflict:'И на этом устройстве, и в Google Диске уже есть данные.\n\nОК: оставить данные этого устройства (заменит копию на Диске).\nОтмена: загрузить копию с Диска (заменит данные этого устройства).',
-    sync_err:'Ошибка синхронизации: {msg}', sync_file:'Страница открыта как локальный файл. Вход через Google работает только с веб-адреса (https://…).', sync_nocid:'Сначала вставьте Client ID Google и нажмите «Сохранить».',
-    sync_help:'Ваши книги сохраняются в скрытой папке вашего собственного Google Диска. Вход лишь позволяет приложению читать и писать в эту папку. Ключ API и Client ID хранятся на каждом устройстве отдельно.', tags_all:'Книги со всеми тегами: {tags}',
+    sync_err:'Ошибка синхронизации: {msg}', sync_file:'Страница открыта как локальный файл. Вход через Google работает только с веб-адреса (https://…).', sync_nocid:'Вход через Google не настроен.',
+    sync_help:'Ваши книги сохраняются в скрытой папке вашего собственного Google Диска. Вход лишь позволяет приложению читать и писать в эту папку. Публичный Google Client ID встроен в приложение; ключ Books API хранится только на этом устройстве.', tags_all:'Книги со всеми тегами: {tags}',
     by_author:'Книги автора «{q}»', about_author:'О «{q}» и связанное', rm_tag:'Убрать этот тег',
     my_books:'Мои книги', ph_profile:'Поиск по моим книгам…', sort_by:'Сортировка', sort_title:'Название', sort_added:'Дата добавления', sort_rating:'Оценка',
     shelf_empty:'На этой полке пока нет книг.', shelves_empty:'Полки пока пусты. Откройте «Найти книгу», выберите книгу и отметьте её как прочитанную, читаю или хочу прочитать.',
@@ -1003,10 +1003,12 @@ function renderCollAdd(box, c){
 
 /* ---------- Google account + sync: data lives in a hidden app folder of the user's own Google Drive ---------- */
 const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata openid email profile';
+const GOOGLE_CLIENT_ID = '548082581641-st0up0o6bnptaa04pvgka77cp2egh3fc.apps.googleusercontent.com';
 const DRIVE = 'https://www.googleapis.com/drive/v3', UPLOAD = 'https://www.googleapis.com/upload/drive/v3', DRIVE_FILE = 'readers-diary.json';
 let gToken = '', gExp = 0, pushTimer = 0, pushDelay = 4000, syncBusy = false;
 const rd = k => { try { return localStorage.getItem(k) || ''; } catch(e) { return ''; } };
 const wr = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch(e) {} };
+const getClientId = () => rd('bookdiary_cid') || GOOGLE_CLIENT_ID;
 const tokenOk = () => !!gToken && Date.now() < gExp - 60000;
 const errText = e => e && e.status ? 'HTTP ' + e.status : (e && e.message) || String(e);
 
@@ -1034,7 +1036,7 @@ function getToken(){
   if (tokenOk()) return Promise.resolve(gToken);
   return loadGis().then(() => new Promise((ok, no) => {
     google.accounts.oauth2.initTokenClient({
-      client_id: rd('bookdiary_cid'), scope: GSCOPE,
+      client_id: getClientId(), scope: GSCOPE,
       callback: r => { if (r.error) return no(new Error(r.error)); gToken = r.access_token; gExp = Date.now() + (r.expires_in || 3600) * 1000; ok(gToken); },
       error_callback: e => no(new Error(e.type || 'sign-in window closed')),
     }).requestAccessToken({prompt: ''});
@@ -1096,7 +1098,7 @@ async function syncNow(manual){
 }
 async function signIn(){
   if (location.protocol === 'file:') return paintSync(tr('sync_file'));
-  if (!rd('bookdiary_cid')) return paintSync(tr('sync_nocid'));
+  if (!getClientId()) return paintSync(tr('sync_nocid'));
   try {
     await getToken();
     const u = await (await gfetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();
@@ -1108,7 +1110,7 @@ function signOut(){
   try { if (gToken && window.google) google.accounts.oauth2.revoke(gToken, () => {}); } catch(e) {}
   gToken = ''; gExp = 0; ['bookdiary_gwho', 'bookdiary_synced', 'bookdiary_synced_at'].forEach(k => wr(k, '')); paintSync();
 }
-$('cidin').value = rd('bookdiary_cid');
+$('cidin').value = getClientId();
 $('cidsave').addEventListener('click', () => { wr('bookdiary_cid', $('cidin').value.trim()); paintSync(tr('key_saved')); });
 $('gsign').addEventListener('click', () => { rd('bookdiary_gwho') ? signOut() : signIn(); });
 $('gsync').addEventListener('click', () => syncNow(true));
@@ -1147,7 +1149,7 @@ $('lang').addEventListener('click', e => {
 loadProfileCard();
 applyStatic();
 route();
-if (rd('bookdiary_cid') && location.protocol !== 'file:') loadGis().catch(() => {});   // ready before the first tap
+if (getClientId() && location.protocol !== 'file:') loadGis().catch(() => {});   // ready before the first tap
 booting = false;
 </script>
 </body>
