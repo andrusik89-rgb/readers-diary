@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1a1714">
+<link rel="manifest" href="/readers-diary/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/readers-diary/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/readers-diary/icons/icon-192.png">
 <title>Reader’s Diary</title>
 <style>
 :root{--bg:#1a1714;--card:#252120;--ink:#f0e9e0;--mute:#a1968b;--line:#3a3430;--acc:#d08a5e;--accink:#1a1714;
@@ -1150,8 +1153,10 @@ loadProfileCard();
 applyStatic();
 route();
 if (getClientId() && location.protocol !== 'file:') loadGis().catch(() => {});   // ready before the first tap
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/readers-diary/sw.js').catch(() => {});
 booting = false;
 </script>
 </body>
 </html>
+
 

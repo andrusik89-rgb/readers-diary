@@ -1,0 +1,16 @@
+{
+  "id": "/readers-diary/",
+  "name": "Reader’s Diary",
+  "short_name": "Reader Diary",
+  "description": "Personal book diary and reading list",
+  "start_url": "/readers-diary/",
+  "scope": "/readers-diary/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a1714",
+  "theme_color": "#1a1714",
+  "icons": [
+    { "src": "/readers-diary/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/readers-diary/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
