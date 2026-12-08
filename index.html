@@ -228,7 +228,7 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
   <h2 class="ph" data-i18n="my_books">My books</h2>
   <input id="pq" type="search" data-i18n-ph="ph_profile" placeholder="Search my books…" autocomplete="off" enterkeyhint="search" data-i18n-aria="ph_profile" aria-label="Search my books">
   <div class="sortrow" id="psort"><span data-i18n="sort_by">Sort by</span>
-    <button class="chip sm" data-sort="title" data-i18n="sort_title">Title</button>
+    <button class="chip sm" data-sort="title" data-i18n="sort_title">Alphabetical</button>
     <button class="chip sm" data-sort="added" data-i18n="sort_added">Date added</button>
     <button class="chip sm" data-sort="rating" data-i18n="sort_rating">Rating</button>
   </div>
@@ -284,7 +284,7 @@ const I18N = {
     sync_err:'Sync failed: {msg}', sync_file:'This page is open as a local file. Google sign-in only works from a web address (https://…).', sync_nocid:'Google sign-in is not configured.',
     tags_all:'Books tagged with all of: {tags}',
     rm_tag:'Remove this tag',
-    my_books:'My books', ph_profile:'Search my books…', sort_by:'Sort by', sort_title:'Title', sort_added:'Date added', sort_rating:'Rating',
+    my_books:'My books', ph_profile:'Search my books…', sort_by:'Sort by', sort_title:'Alphabetical', sort_added:'Date added', sort_rating:'Rating',
     shelf_empty:'No books on this shelf yet.', shelves_empty:'Your shelves are empty. Open “Find Book”, pick a book and mark it as read, reading or to-read.',
     back:'← Back', loading:'Loading…', load_fail:'Couldn’t load this book.', search_again:'Search for this book again to open it.',
     first_pub:'First published {y}', pages:'{n} pages', aria_rate:'Rating {r} out of 10',
@@ -315,7 +315,7 @@ const I18N = {
     sync_err:'Ошибка синхронизации: {msg}', sync_file:'Страница открыта как локальный файл. Вход через Google работает только с веб-адреса (https://…).', sync_nocid:'Вход через Google не настроен.',
     tags_all:'Книги со всеми тегами: {tags}',
     rm_tag:'Убрать этот тег',
-    my_books:'Мои книги', ph_profile:'Поиск по моим книгам…', sort_by:'Сортировка', sort_title:'Название', sort_added:'Дата добавления', sort_rating:'Оценка',
+    my_books:'Мои книги', ph_profile:'Поиск по моим книгам…', sort_by:'Сортировка', sort_title:'Алфавит', sort_added:'Дата добавления', sort_rating:'Оценка',
     shelf_empty:'На этой полке пока нет книг.', shelves_empty:'Полки пока пусты. Откройте «Найти книгу», выберите книгу и отметьте её как прочитанную, читаю или хочу прочитать.',
     back:'← Назад', loading:'Загрузка…', load_fail:'Не удалось загрузить книгу.', search_again:'Найдите эту книгу в поиске ещё раз, чтобы открыть её.',
     first_pub:'Впервые издана: {y}', pages:'{n} стр.', aria_rate:'Оценка {r} из 10',
@@ -366,8 +366,10 @@ let tags = [], lastKey = '', viaGoogle = false, errCode = '';
 const memo = new Map();   // finished searches, so the same search is never sent twice   // tags: chosen tags (tag mode); q: what is typed in the box
 let results = [], loading = false, err = '', tok = 0, savedY = 0, nav = 0;
 let manualOpen = false;
-let sortBy = 'title';
+let sortBy = 'title', reverseSort = false;
 try { sortBy = localStorage.getItem('bookdiary_sort') || 'title'; } catch(e) {}
+reverseSort = sortBy.endsWith(':reverse');
+sortBy = sortBy.split(':')[0];
 if (!['title','added','rating'].includes(sortBy)) sortBy = 'title';
 
 const $ = id => document.getElementById(id);
@@ -685,23 +687,30 @@ function applyTag(tag){
 
 /* ---------- Profile tab ---------- */
 const byTitle = (x, y) => x.title.localeCompare(y.title, undefined, {sensitivity:'base', numeric:true});
-const SORTS = {
-  title: byTitle,
-  added: (x, y) => (y.added || 0) - (x.added || 0) || byTitle(x, y),     // newest first
-  rating: (x, y) => (y.rating || 0) - (x.rating || 0) || byTitle(x, y),  // highest first, unrated last
-};
+function compareProfileBooks(x, y){
+  const direction = reverseSort ? -1 : 1;
+  if (sortBy === 'title') return direction * byTitle(x, y);
+  const a = Number(x[sortBy]) || 0, b = Number(y[sortBy]) || 0;
+  if (!a || !b) return Number(!a) - Number(!b) || byTitle(x, y);
+  return direction * (b - a) || byTitle(x, y);
+}
 function renderProfile(){
   renderCollections();
-  document.querySelectorAll('#psort button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === sortBy));
+  document.querySelectorAll('#psort button').forEach(b => {
+    const active = b.dataset.sort === sortBy;
+    b.setAttribute('aria-pressed', active);
+    const ascending = (sortBy === 'title') !== reverseSort;
+    b.textContent = tr(b.dataset.i18n) + (active ? (ascending ? ' ↑' : ' ↓') : '');
+  });
   const all = Object.values(lib);
   const words = $('pq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length) {   // search across all three lists
-    const hits = all.filter(b => { const h = (b.title + ' ' + b.authors.join(' ')).toLowerCase(); return words.every(w => h.includes(w)); }).sort(SORTS[sortBy]);
+    const hits = all.filter(b => { const h = (b.title + ' ' + b.authors.join(' ')).toLowerCase(); return words.every(w => h.includes(w)); }).sort(compareProfileBooks);
     $('ptabs').innerHTML = '';
     $('plist').innerHTML = hits.length ? `<div class="grid">${hits.map(b => cardHTML(b, true, true)).join('')}</div>` : `<div class="msg">${tr('nothing')}</div>`;
     return;
   }
-  const items = all.filter(b => b.status === shelf).sort(SORTS[sortBy]);
+  const items = all.filter(b => b.status === shelf).sort(compareProfileBooks);
   const empty = tr(all.length ? 'shelf_empty' : 'shelves_empty');
   $('ptabs').innerHTML = `<div class="tabs">${SHELVES.map(s => `<button class="chip" data-shelf="${s}" aria-pressed="${shelf === s}">${LABEL[s]} · ${all.filter(b => b.status === s).length}</button>`).join('')}</div>`;
   $('plist').innerHTML = items.length ? `<div class="grid">${items.map(b => cardHTML(b, false)).join('')}</div>` : `<div class="msg">${empty}</div>`;
@@ -983,7 +992,7 @@ $('pq').addEventListener('input', renderProfile);
 $('pq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('profile').addEventListener('click', e => { const c = e.target.closest('[data-shelf]'); if (c) { shelf = c.dataset.shelf; renderProfile(); }
   const o = e.target.closest('[data-sort]');
-  if (o) { sortBy = o.dataset.sort; try { localStorage.setItem('bookdiary_sort', sortBy); } catch(err) {} renderProfile(); }
+  if (o) { reverseSort = o.dataset.sort === sortBy && !reverseSort; sortBy = o.dataset.sort; try { localStorage.setItem('bookdiary_sort', sortBy + (reverseSort ? ':reverse' : '')); } catch(err) {} renderProfile(); }
 });
 $('detail').addEventListener('click', e => {
   const t = e.target.closest('[data-tag]'); if (!t) return;
