@@ -125,9 +125,6 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 .lang{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .lang button{font:inherit;font-size:.8rem;font-weight:700;padding:5px 11px;border:0;background:none;color:var(--mute);cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
-.settings{margin:28px 0 36px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.settings h3{margin:0 0 12px;font:600 1rem system-ui,-apple-system,sans-serif}
-.settings label{display:block;font-size:.88rem;color:var(--mute);margin-bottom:6px}
 .manual-trigger{margin-top:18px}
 .manual{margin:18px 0 28px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .manual h3{margin:0 0 8px;font:600 1rem system-ui,-apple-system,sans-serif}
@@ -137,10 +134,6 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 .manual-form input[type=file]{padding:8px}
 .manual-actions{display:flex;gap:8px;flex-wrap:wrap}
 .manual-error{min-height:1.2em;margin:0;color:#e98e7a;font-size:.85rem}
-.settings .hint{margin:8px 0 0}
-.keyrow{display:flex;gap:8px}
-.keyrow input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);outline:none}
-.keyrow input:focus{border-color:var(--acc)}
 .sb .hint{margin:10px 0 0}
 .pcard{display:flex;align-items:center;gap:16px;padding:18px 0 4px}
 .avatar{width:84px;height:84px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--mute);padding:0;overflow:hidden;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
@@ -191,6 +184,10 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 .sheetnew input:focus{border-color:var(--acc)}
 .cfilter{margin-top:14px}
 .fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sync-controls{margin:28px 0;padding-top:14px;border-top:1px solid var(--line)}
+.sync-controls h3,.sync-controls p{margin:0 0 8px}
+.sync-controls p:empty{display:none}
+.sync-actions{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -237,20 +234,14 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
   </div>
   <div id="ptabs"></div>
   <div id="plist"></div>
-  <section class="settings" id="syncbox">
-    <h3 data-i18n="sync_title">Google account and sync</h3>
-    <p class="hint" id="syncstate" style="margin:0 0 12px"></p>
-    <label for="cidin" data-i18n="sync_cid_label">Google client ID</label>
-    <div class="keyrow">
-      <input id="cidin" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="sync_cid_ph" placeholder="Paste client ID…">
-      <button class="chip" id="cidsave" data-i18n="save">Save</button>
-    </div>
-    <div class="keyrow" style="margin-top:12px">
+  <section class="sync-controls" id="syncbox">
+    <h3 data-i18n="sync_title">Google sync</h3>
+    <p class="hint" id="syncstate"></p>
+    <div class="sync-actions">
       <button class="chip" id="gsign" data-i18n="sync_signin">Sign in with Google</button>
       <button class="chip" id="gsync" data-i18n="sync_now" hidden>Sync now</button>
     </div>
     <p class="hint" id="syncmsg"></p>
-    <p class="hint" data-i18n="sync_help">Your books are saved in a hidden folder of your own Google Drive. Signing in only lets this app read and write that folder.</p>
   </section>
 </main>
 <section class="wrap" id="notes" hidden></section>
@@ -277,7 +268,6 @@ const I18N = {
     st_read:'Read', st_reading:'Reading', st_want:'To-read',
     empty_find:'Search for a book above to get started.', manual_add:'Add a book manually', manual_title:'Add a book', manual_hint:'If it is missing from the catalogue, enter its details here.', manual_name:'Title', manual_author:'Author', manual_cover:'Cover image (optional)', manual_cover_hint:'PNG, JPEG or WebP, up to 12 MB. It will be compressed for sync.', manual_cover_error:'Choose a PNG, JPEG or WebP image smaller than 12 MB.', manual_save:'Add to my books', manual_default:'The book will be added to your To-read shelf; you can change its status next.', cancel:'Cancel', empty_tag:'Pick one or more tags above, or type your own.',
     searching:'Searching…', nothing:'Nothing found', err_net:'Couldn’t reach the online catalogue. Check your connection and try again.',
-    save:'Save', sync_cid_saved:'Client ID saved.',
     via_google:'Open Library didn’t respond, so these results come from Google Books.',
     err_google:'Google Books refused the request (code {code}). If the search limit has been reached, try again later.',
     name_ph:'Your name', avatar_change:'Change photo', avatar_remove:'Remove photo', avatar_hint:'Tap the picture to add a photo.',
@@ -287,12 +277,12 @@ const I18N = {
     coll_add_books:'Add books', coll_remove:'Remove from collection', coll_missing:'This collection no longer exists.',
     coll_add:'Add to collection', sheet_title:'Add to collection', coll_none:'No collections yet. Create the first one below.', done:'Done',
     coll_hint_empty:'Tap + to add books.', coll_search_ph:'Search in this collection…', coll_of:'{n} of {total}',
-    sync_title:'Google account and sync', sync_cid_label:'Google client ID', sync_cid_ph:'Paste client ID…', sync_signin:'Sign in with Google', sync_signout:'Sign out', sync_now:'Sync now',
+    sync_title:'Google sync', sync_signin:'Sign in with Google', sync_signout:'Sign out', sync_now:'Sync now',
     sync_status_off:'Not signed in. Your books are stored only on this device.', sync_status_in:'Signed in as {who}.', sync_last:'Last synced: {t}.',
     sync_pending:'Changes are not synced yet: tap “Sync now”.', sync_ok_push:'Saved to your Google Drive.', sync_ok_pull:'Loaded your books from Google Drive.', sync_uptodate:'Already up to date.',
     sync_conflict:'This device and Google Drive both have data.\n\nOK: keep this device’s data (replaces the Drive copy).\nCancel: load the Drive copy (replaces this device’s data).',
     sync_err:'Sync failed: {msg}', sync_file:'This page is open as a local file. Google sign-in only works from a web address (https://…).', sync_nocid:'Google sign-in is not configured.',
-    sync_help:'Your books are saved in a hidden folder of your own Google Drive. Signing in only lets this app read and write that folder. The public Google client ID is built into the app.', tags_all:'Books tagged with all of: {tags}',
+    tags_all:'Books tagged with all of: {tags}',
     rm_tag:'Remove this tag',
     my_books:'My books', ph_profile:'Search my books…', sort_by:'Sort by', sort_title:'Title', sort_added:'Date added', sort_rating:'Rating',
     shelf_empty:'No books on this shelf yet.', shelves_empty:'Your shelves are empty. Open “Find Book”, pick a book and mark it as read, reading or to-read.',
@@ -309,7 +299,6 @@ const I18N = {
     st_read:'Прочитано', st_reading:'Читаю', st_want:'Хочу прочитать',
     empty_find:'Введите запрос выше, чтобы найти книгу.', manual_add:'Добавить книгу вручную', manual_title:'Новая книга', manual_hint:'Если книги нет в каталоге, внесите её данные здесь.', manual_name:'Название', manual_author:'Автор', manual_cover:'Обложка (необязательно)', manual_cover_hint:'PNG, JPEG или WebP до 12 МБ. Изображение будет сжато для синхронизации.', manual_cover_error:'Выберите изображение PNG, JPEG или WebP размером меньше 12 МБ.', manual_save:'Добавить в мои книги', manual_default:'Книга появится на полке «Хочу прочитать». Статус можно изменить на следующем экране.', cancel:'Отмена', empty_tag:'Выберите один или несколько тегов выше или введите свой.',
     searching:'Идёт поиск…', nothing:'Ничего не найдено', err_net:'Не удалось подключиться к онлайн-каталогу. Проверьте соединение и попробуйте снова.',
-    save:'Сохранить', sync_cid_saved:'Client ID сохранён.',
     via_google:'Open Library не отвечает, поэтому результаты взяты из Google Книг.',
     err_google:'Google Книги отклонили запрос (код {code}). Если лимит поиска исчерпан, попробуйте позже.',
     name_ph:'Ваше имя', avatar_change:'Сменить фото', avatar_remove:'Убрать фото', avatar_hint:'Нажмите на картинку, чтобы добавить фото.',
@@ -319,12 +308,12 @@ const I18N = {
     coll_add_books:'Добавить книги', coll_remove:'Убрать из коллекции', coll_missing:'Этой коллекции больше нет.',
     coll_add:'В коллекцию', sheet_title:'Добавить в коллекцию', coll_none:'Коллекций пока нет. Создайте первую ниже.', done:'Готово',
     coll_hint_empty:'Нажмите +, чтобы добавить книги.', coll_search_ph:'Поиск в этой коллекции…', coll_of:'{n} из {total}',
-    sync_title:'Аккаунт Google и синхронизация', sync_cid_label:'Client ID Google', sync_cid_ph:'Вставьте Client ID…', sync_signin:'Войти через Google', sync_signout:'Выйти', sync_now:'Синхронизировать',
+    sync_title:'Синхронизация с Google', sync_signin:'Войти через Google', sync_signout:'Выйти', sync_now:'Синхронизировать',
     sync_status_off:'Вы не вошли. Книги хранятся только на этом устройстве.', sync_status_in:'Вы вошли как {who}.', sync_last:'Последняя синхронизация: {t}.',
     sync_pending:'Есть несинхронизированные изменения: нажмите «Синхронизировать».', sync_ok_push:'Сохранено в ваш Google Диск.', sync_ok_pull:'Данные загружены из Google Диска.', sync_uptodate:'Уже синхронизировано.',
     sync_conflict:'И на этом устройстве, и в Google Диске уже есть данные.\n\nОК: оставить данные этого устройства (заменит копию на Диске).\nОтмена: загрузить копию с Диска (заменит данные этого устройства).',
     sync_err:'Ошибка синхронизации: {msg}', sync_file:'Страница открыта как локальный файл. Вход через Google работает только с веб-адреса (https://…).', sync_nocid:'Вход через Google не настроен.',
-    sync_help:'Ваши книги сохраняются в скрытой папке вашего собственного Google Диска. Вход лишь позволяет приложению читать и писать в эту папку. Публичный Google Client ID встроен в приложение.', tags_all:'Книги со всеми тегами: {tags}',
+    tags_all:'Книги со всеми тегами: {tags}',
     rm_tag:'Убрать этот тег',
     my_books:'Мои книги', ph_profile:'Поиск по моим книгам…', sort_by:'Сортировка', sort_title:'Название', sort_added:'Дата добавления', sort_rating:'Оценка',
     shelf_empty:'На этой полке пока нет книг.', shelves_empty:'Полки пока пусты. Откройте «Найти книгу», выберите книгу и отметьте её как прочитанную, читаю или хочу прочитать.',
@@ -429,7 +418,7 @@ const genreCatalog = {
   "Реализм": [160,[["7198","Таинственный остров","Жюль Верн","1875",14057],["7191","Дети капитана Гранта","Жюль Верн","1867",3107],["5155","Вино из одуванчиков","Рэй Брэдбери","1957",263174],["182817","Двенадцать стульев","Илья Ильф, Евгений Петров","1928",335675],["242301","Преступление и наказание","Фёдор Достоевский","1866",66847],["76804","Приключения Тома Сойера","Марк Твен","1876",58505],["7203","Пятнадцатилетний капитан","Жюль Верн","1878",34470],["3799","Бойня номер пять, или Крестовый поход детей","Курт Воннегут","1969",2072],["182818","Золотой телёнок","Илья Ильф, Евгений Петров","1931",51206],["85390","Повелитель мух","Уильям Голдинг","1954",115296],["76811","Приключения Гекльберри Финна","Марк Твен","1884",28027],["261569","Над пропастью во ржи","Джером Д. Сэлинджер","1951",83398],["183818","Мартин Иден","Джек Лондон","1909",55264],["43187","Мёртвые души. Том первый","Николай Гоголь","1842",287065],["182738","Робинзон Крузо","Даниэль Дефо","1719",91557],["198528","Граф Монте-Кристо","Александр Дюма, Огюст Маке","1846",434633],["292","Ярость","Стивен Кинг","1977",16990],["406","Сердца в Атлантиде","Стивен Кинг","1999",344776],["9769","Криптономикон","Нил Стивенсон","1999",325675],["225064","Идиот","Фёдор Достоевский","1869",66791],["369","Долорес Клэйборн","Стивен Кинг","1992",34936],["261122","Три товарища","Эрих Мария Ремарк","1936",62874],["277609","На Западном фронте без перемен","Эрих Мария Ремарк","1928",135537],["205174","Трое в лодке, не считая собаки","Джером К. Джером","1889",47525],["18433","Географ глобус пропил","Алексей Иванов","2003",112160],["144918","Евгений Онегин","Александр Пушкин","1833",89362],["186604","Убить пересмешника…","Харпер Ли","1960",59199],["166356","Отцы и дети","Иван Тургенев","1862",63892],["28519","Коллекционер","Джон Фаулз","1963",10375],["168951","Братья Карамазовы","Фёдор Достоевский","1880",67825],["229206","Над кукушкиным гнездом","Кен Кизи","1962",112322],["120094","Два капитана","Вениамин Каверин","1944",30971],["238543","Герой нашего времени","Михаил Лермонтов","1840",252042],["317","Дорожные работы","Стивен Кинг","1981",95],["407","Девочка, которая любила Тома Гордона","Стивен Кинг","1999",89],["15841","Норвежский лес","Харуки Мураками","1987",6684],["52209","Множественные умы Билли Миллигана","Дэниел Киз","1981",15927],["195247","Великий Гэтсби","Фрэнсис Скотт Фицджеральд","1925",66567],["183823","Морской волк","Джек Лондон","1904",55218],["180207","Сердца трёх","Джек Лондон","1920",486570],["18416","Удушье","Чак Паланик","2001",351346],["28520","Волхв","Джон Фаулз","1965",10388],["281116","Бесы","Фёдор Достоевский","1871",66451],["89807","Лолита","Владимир Набоков","1955",152664],["259254","Всадник без головы","Томас Майн Рид","1865",84998],["265199","Крёстный отец","Марио Пьюзо","1969",180768],["28037","Вероника решает умереть","Пауло Коэльо","1998",31173],["261121","Похождения бравого солдата Швейка во время мировой войны","Ярослав Гашек","1923",85657],["18415","Уцелевший","Чак Паланик","1999",7519],["149435","Дубровский","Александр Пушкин","1842",443031]]]
 };
 let visibleCount = 20, nextPage = null, loadingMore = false, moreFailed = false;
-const selectedGenres = new Set();
+let selectedGenre = '';
 const genresByWork = new Map();
 for (const [name, [, rows]] of Object.entries(genreCatalog)) {
   for (const [work] of rows) {
@@ -439,22 +428,19 @@ for (const [name, [, rows]] of Object.entries(genreCatalog)) {
 }
 function renderGenres(){
   const input = normalizeFantlabName(q);
-  const choices = Object.keys(genreCatalog).filter(name => selectedGenres.has(name) || normalizeFantlabName(name).includes(input));
+  const choices = Object.keys(genreCatalog).filter(name => selectedGenre === name || normalizeFantlabName(name).includes(input));
   let html = '<div class="cloud">' + choices.map(name => {
-    const on = selectedGenres.has(name);
+    const on = selectedGenre === name;
     return `<button class="chip" data-genre="${esc(name)}" aria-pressed="${on}" aria-label="${on ? 'Снять жанр ' : ''}${esc(name)}">${esc(name)}${on ? ' ×' : ''}</button>`;
   }).join('') + '</div>';
-  if (selectedGenres.size) {
-    const names = [...selectedGenres];
-    const filter = names.map(name => 'wg' + genreCatalog[name][0] + '=on').join('&amp;');
-    const rows = genreCatalog[names[0]][1].filter(([work]) => names.every(name => genresByWork.get(work).includes(name)));
+  if (selectedGenre) {
+    const [genreId, rows] = genreCatalog[selectedGenre];
     const cards = rows.slice(0, visibleCount).map(([work, title, author, year, coverEdition]) => {
       const book = {id:'fl-work-' + work, title, authors:author.split(', '), year, pages:'', cover:coverEdition ? fantlabCover(coverEdition) : '', subjects:genresByWork.get(work)};
       cache[book.id] = book;
       return cardHTML(book, true);
     });
-    html += `<p class="hint"><a target="_blank" rel="noopener" href="https://fantlab.ru/bygenre?${filter}&amp;form=nov&amp;sort=marks">Источник: ФантЛаб</a></p><div class="grid">${cards.join('')}</div>`;
-    if (!rows.length) html += '<p class="msg">В локальной подборке нет книг со всеми выбранными жанрами.</p>';
+    html += `<p class="hint"><a target="_blank" rel="noopener" href="https://fantlab.ru/bygenre?wg${genreId}=on&amp;form=nov&amp;sort=marks">Источник: ФантЛаб</a></p><div class="grid">${cards.join('')}</div>`;
     if (rows.length > visibleCount) html += moreButton();
   } else {
     html += '<div class="msg">' + (choices.length ? 'Выберите жанр из списка.' : 'Такого жанра в локальной подборке нет. <a href="https://fantlab.ru/bygenre" target="_blank" rel="noopener">Открыть классификатор ФантЛаба</a>') + '</div>';
@@ -960,7 +946,7 @@ $('out').addEventListener('click', e => {
   if (e.target.closest('[data-more]')) { showMore(); return; }
   const genre = e.target.closest('[data-genre]');
   if (genre) { clearTimeout(timer); const name = genre.dataset.genre;
-    if (selectedGenres.has(name)) selectedGenres.delete(name); else selectedGenres.add(name);
+    selectedGenre = selectedGenre === name ? '' : name;
     $('q').value = ''; search(''); return; }
   const addManual = e.target.closest('[data-manual-open]');
   if (addManual) { manualOpen = true; renderFind(); $('manualTitle')?.focus(); return; }
@@ -1299,8 +1285,6 @@ function signOut(){
   try { if (gToken && window.google) google.accounts.oauth2.revoke(gToken, () => {}); } catch(e) {}
   gToken = ''; gExp = 0; ['bookdiary_gwho', 'bookdiary_synced', 'bookdiary_synced_at'].forEach(k => wr(k, '')); paintSync();
 }
-$('cidin').value = getClientId();
-$('cidsave').addEventListener('click', () => { wr('bookdiary_cid', $('cidin').value.trim()); paintSync(tr('sync_cid_saved')); });
 $('gsign').addEventListener('click', () => { rd('bookdiary_gwho') ? signOut() : signIn(); });
 $('gsync').addEventListener('click', () => syncNow(true));
 // Refresh this device from Drive while the app is open and its short-lived OAuth token is valid.
