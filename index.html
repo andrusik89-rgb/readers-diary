@@ -442,7 +442,7 @@ function renderGenres(){
       cache[book.id] = book;
       return cardHTML(book, true);
     });
-    html += `<p class="hint">Популярные романы · <a target="_blank" rel="noopener" href="https://fantlab.ru/bygenre?wg${id}=on&amp;form=nov&amp;sort=marks">Все результаты на ФантЛабе</a></p><div class="grid">${cards.join('')}</div>`;
+    html += `<p class="hint"><a target="_blank" rel="noopener" href="https://fantlab.ru/bygenre?wg${id}=on&amp;form=nov&amp;sort=marks">Источник: ФантЛаб</a></p><div class="grid">${cards.join('')}</div>`;
     if (rows.length > visibleCount) html += moreButton();
   } else {
     html += '<div class="msg">' + (choices.length ? 'Выберите жанр из списка.' : 'Такого жанра в локальной подборке нет. <a href="https://fantlab.ru/bygenre" target="_blank" rel="noopener">Открыть классификатор ФантЛаба</a>') + '</div>';
