@@ -8,7 +8,7 @@
 <link rel="manifest" href="/readers-diary/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/readers-diary/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/readers-diary/icons/icon-192.png">
-<title>Reader’s Diary</title>
+<title>Bookish - читательский дневник</title>
 <style>
 :root{--bg:#1a1714;--card:#252120;--ink:#f0e9e0;--mute:#a1968b;--line:#3a3430;--acc:#d08a5e;--accink:#1a1714;
 --read:#5cc283;--reading:#e5a53d;--want:#7fb0e6;--dropped:#cb9aaf;--bdg:#1a1714;color-scheme:dark;box-sizing:border-box}
@@ -208,7 +208,7 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 
 <header>
   <div class="wrap bar">
-    <h1 data-i18n="title">Reader’s Diary</h1>
+    <h1>Bookish</h1>
     <nav id="nav" data-i18n-aria="aria_main" aria-label="Main">
       <button data-view="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="nav_find">Find Book</span></button>
       <button data-view="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg><span data-i18n="nav_profile">Profile</span></button>
@@ -277,7 +277,7 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 <script>
 let booting = true;   // true while the page starts up, so start-up clean-ups don't count as edits
 const I18N = {
-  en: {title:'Reader’s Diary', nav_find:'Find Book', nav_profile:'Profile', aria_main:'Main', aria_search:'Search books',
+  en: {title:'Bookish - читательский дневник', nav_find:'Find Book', nav_profile:'Profile', aria_main:'Main', aria_search:'Search books',
     ph_text:'Search by title or author…', ph_tag:'Type a tag, press Enter to add more…', mode_text:'Title or author', mode_tag:'Tag',
     manual_edit:'Edit book', manual_update:'Save changes', manual_remove_cover:'Remove current cover', manual_required:'Enter a title and author.',
     st_read:'Read', st_reading:'Reading', st_want:'To-read', st_dropped:'Dropped',
@@ -309,7 +309,7 @@ const I18N = {
     since:'Reading since', started:'Started', finished:'Finished', tags_hint:'Tap a tag to find similar books.',
     add_notes:'Add notes', my_notes:'My notes', notes_ph:'Your thoughts, favourite quotes, page numbers…', saving:'Saving…', saved:'Saved',
     notes_open_first:'Open this book from a search or your lists first.'},
-  ru: {title:'Дневник читателя', nav_find:'Найти книгу', nav_profile:'Профиль', aria_main:'Главное меню', aria_search:'Поиск книг',
+  ru: {title:'Bookish - читательский дневник', nav_find:'Найти книгу', nav_profile:'Профиль', aria_main:'Главное меню', aria_search:'Поиск книг',
     ph_text:'Фантлаб: название, автор или ISBN…', ph_tag:'Найти жанр…', mode_text:'Название или автор', mode_tag:'Жанры',
     manual_edit:'Редактировать книгу', manual_update:'Сохранить изменения', manual_remove_cover:'Удалить текущую обложку', manual_required:'Введите название и автора.',
     st_read:'Прочитано', st_reading:'Читаю', st_want:'Хочу прочитать', st_dropped:'Забросил',

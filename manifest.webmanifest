@@ -1,7 +1,7 @@
 {
   "id": "/readers-diary/",
-  "name": "Reader’s Diary",
-  "short_name": "Reader Diary",
+  "name": "Bookish - читательский дневник",
+  "short_name": "Bookish",
   "description": "Personal book diary and reading list",
   "start_url": "/readers-diary/",
   "scope": "/readers-diary/",

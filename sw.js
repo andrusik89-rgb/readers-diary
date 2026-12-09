@@ -1,4 +1,4 @@
-const CACHE = 'reader-diary-v1';
+const CACHE = 'reader-diary-v2';
 const APP_SHELL = [
   '/readers-diary/',
   '/readers-diary/index.html',
