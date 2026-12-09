@@ -1,7 +1,8 @@
-const CACHE = 'reader-diary-v2';
+const CACHE = 'reader-diary-v3';
 const APP_SHELL = [
   '/readers-diary/',
   '/readers-diary/index.html',
+  '/readers-diary/privacy-policy.html',
   '/readers-diary/manifest.webmanifest',
   '/readers-diary/icons/icon-192.png',
   '/readers-diary/icons/icon-512.png'
@@ -18,11 +19,12 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' && APP_SHELL.includes(url.pathname)) {
+    const cachePath = url.pathname === '/readers-diary/' ? '/readers-diary/index.html' : url.pathname;
     event.respondWith(fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE).then(cache => cache.put('/readers-diary/index.html', response.clone()));
+      if (response.ok) caches.open(CACHE).then(cache => cache.put(cachePath, response.clone()));
       return response;
-    }).catch(() => caches.match('/readers-diary/index.html')));
+    }).catch(() => caches.match(cachePath)));
     return;
   }
   if (APP_SHELL.includes(url.pathname)) {
