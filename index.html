@@ -121,6 +121,13 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 .drow{display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--mute)}
 .drow input{font:inherit;font-size:.9rem;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .sortrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:.85rem;color:var(--mute)}
+@media(max-width:699px){
+  #psort{display:grid;grid-template-columns:repeat(3,minmax(0,max-content));gap:6px}
+  #psort > span{grid-column:1 / -1}
+  #psort .chip{padding:8px;white-space:normal}
+  #ptabs .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  #ptabs .chip{white-space:normal}
+}
 .sec{font:600 .95rem system-ui,-apple-system,sans-serif;color:var(--mute);margin:18px 0 0}
 .sec + .grid{padding-top:10px}
 .lang{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
@@ -722,7 +729,7 @@ function renderProfile(){
   }
   const items = all.filter(b => b.status === shelf).sort(compareProfileBooks);
   const empty = tr(all.length ? 'shelf_empty' : 'shelves_empty');
-  $('ptabs').innerHTML = `<div class="tabs">${SHELVES.map(s => `<button class="chip" data-shelf="${s}" aria-pressed="${shelf === s}">${LABEL[s]} · ${all.filter(b => b.status === s).length}</button>`).join('')}</div>`;
+  $('ptabs').innerHTML = `<div class="tabs">${['read','dropped','reading','want'].map(s => `<button class="chip" data-shelf="${s}" aria-pressed="${shelf === s}">${LABEL[s]} · ${all.filter(b => b.status === s).length}</button>`).join('')}</div>`;
   $('plist').innerHTML = items.length ? `<div class="grid">${items.map(b => cardHTML(b, false)).join('')}</div>` : `<div class="msg">${empty}</div>`;
 }
 
