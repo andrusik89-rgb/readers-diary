@@ -1,4 +1,4 @@
-const CACHE = 'reader-diary-v3';
+const CACHE = 'reader-diary-v1.1.1';
 const APP_SHELL = [
   '/readers-diary/',
   '/readers-diary/index.html',
@@ -12,7 +12,7 @@ self.addEventListener('install', event => {
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('reader-diary-') && key !== CACHE).map(key => caches.delete(key)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', event => {
@@ -22,7 +22,10 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate' && APP_SHELL.includes(url.pathname)) {
     const cachePath = url.pathname === '/readers-diary/' ? '/readers-diary/index.html' : url.pathname;
     event.respondWith(fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE).then(cache => cache.put(cachePath, response.clone()));
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(cachePath, copy)).catch(() => {});
+      }
       return response;
     }).catch(() => caches.match(cachePath)));
     return;

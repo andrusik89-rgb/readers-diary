@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://fantlab.ru https://covers.openlibrary.org blob: data:; connect-src 'self' https://api.fantlab.ru https://openlibrary.org; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1a1714">
-<link rel="manifest" href="/readers-diary/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/readers-diary/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/readers-diary/icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Bookish - читательский дневник</title>
 <style>
 :root{--bg:#1a1714;--card:#252120;--ink:#f0e9e0;--mute:#a1968b;--line:#3a3430;--acc:#d08a5e;--accink:#1a1714;
@@ -198,10 +199,6 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 .sheetnew input:focus{border-color:var(--acc)}
 .cfilter{margin-top:14px}
 .fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.sync-controls{margin:28px 0;padding-top:14px;border-top:1px solid var(--line)}
-.sync-controls h3,.sync-controls p{margin:0 0 8px}
-.sync-controls p:empty{display:none}
-.sync-actions{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -248,16 +245,13 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
   </div>
   <div id="ptabs"></div>
   <div id="plist"></div>
-  <section class="sync-controls" id="syncbox">
-    <h3 data-i18n="sync_title">Google sync</h3>
-    <p class="hint" id="syncstate"></p>
-    <div class="sync-actions">
-      <button class="chip" id="gsign" data-i18n="sync_signin">Sign in with Google</button>
-      <button class="chip" id="gsync" data-i18n="sync_now" hidden>Sync now</button>
-    </div>
-    <p class="hint" id="syncmsg"></p>
-  </section>
-  <p class="hint"><a href="https://andrusik89-rgb.github.io/readers-diary/privacy-policy.html"
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:24px">
+    <button class="chip" id="backupSave" data-i18n="backup_save">Save backup</button>
+    <button class="chip" id="backupOpen" data-i18n="backup_open">Restore from backup</button>
+    <input type="file" id="backupFile" accept="application/json" hidden>
+  </div>
+  <div class="hint" role="status" id="backupStatus"></div>
+  <p class="hint"><a href="./privacy-policy.html"
     data-i18n="privacy_policy" style="color:inherit">Privacy policy</a></p>
 </main>
 <section class="wrap" id="notes" hidden></section>
@@ -277,16 +271,13 @@ color:var(--ink);font:inherit;line-height:1.55;resize:vertical;outline:none}
 <section class="wrap" id="detail" hidden></section>
 
 <script>
-let booting = true;   // true while the page starts up, so start-up clean-ups don't count as edits
 const I18N = {
   en: {title:'Bookish - читательский дневник', nav_find:'Find Book', nav_profile:'Profile', aria_main:'Main', aria_search:'Search books',
     ph_text:'Search by title or author…', ph_tag:'Type a tag, press Enter to add more…', mode_text:'Title or author', mode_tag:'Tag',
     manual_edit:'Edit book', manual_update:'Save changes', manual_remove_cover:'Remove current cover', manual_required:'Enter a title and author.',
     st_read:'Read', st_reading:'Reading', st_want:'To-read', st_dropped:'Dropped',
-    empty_find:'Search for a book above to get started.', manual_add:'Add a book manually', manual_title:'Add a book', manual_hint:'If it is missing from the catalogue, enter its details here.', manual_name:'Title', manual_author:'Author', manual_cover:'Cover image (optional)', manual_cover_hint:'PNG, JPEG or WebP, up to 12 MB. It will be compressed for sync.', manual_cover_error:'Choose a PNG, JPEG or WebP image smaller than 12 MB.', manual_save:'Add to my books', manual_default:'The book will be added to your To-read shelf; you can change its status next.', cancel:'Cancel', empty_tag:'Pick one or more tags above, or type your own.',
+    empty_find:'Search for a book above to get started.', manual_add:'Add a book manually', manual_title:'Add a book', manual_hint:'If it is missing from the catalogue, enter its details here.', manual_name:'Title', manual_author:'Author', manual_cover:'Cover image (optional)', manual_cover_hint:'PNG, JPEG or WebP, up to 12 MB. Bookish compresses the image before saving it.', manual_cover_error:'Choose a PNG, JPEG or WebP image smaller than 12 MB.', manual_save:'Add to my books', manual_default:'The book will be added to your To-read shelf; you can change its status next.', cancel:'Cancel', empty_tag:'Pick one or more tags above, or type your own.',
     searching:'Searching…', nothing:'Nothing found', err_net:'Couldn’t reach the online catalogue. Check your connection and try again.',
-    via_google:'Open Library didn’t respond, so these results come from Google Books.',
-    err_google:'Google Books refused the request (code {code}). If the search limit has been reached, try again later.',
     name_ph:'Your name', avatar_change:'Change photo', avatar_remove:'Remove photo', avatar_hint:'Tap the picture to add a photo.',
     coll_title:'Collections', coll_new:'+ New collection', coll_empty:'Make your own lists, for example “Favourites” or “For the summer”.',
     coll_new_title:'New collection', coll_name:'Name', coll_name_ph:'Collection name', coll_create:'Create', coll_untitled:'Untitled',
@@ -294,11 +285,7 @@ const I18N = {
     coll_add_books:'Add books', coll_remove:'Remove from collection', coll_missing:'This collection no longer exists.',
     coll_add:'Add to collection', sheet_title:'Add to collection', coll_none:'No collections yet. Create the first one below.', done:'Done',
     coll_hint_empty:'Tap + to add books.', coll_search_ph:'Search in this collection…', coll_of:'{n} of {total}',
-    privacy_policy:'Privacy policy', sync_title:'Google sync', sync_signin:'Sign in with Google', sync_signout:'Sign out', sync_now:'Sync now',
-    sync_status_off:'Not signed in. Your books are stored only on this device.', sync_status_in:'Signed in as {who}.', sync_last:'Last synced: {t}.',
-    sync_pending:'Changes are not synced yet: tap “Sync now”.', sync_ok_push:'Saved to your Google Drive.', sync_ok_pull:'Loaded your books from Google Drive.', sync_uptodate:'Already up to date.',
-    sync_conflict:'This device and Google Drive both have data.\n\nOK: keep this device’s data (replaces the Drive copy).\nCancel: load the Drive copy (replaces this device’s data).',
-    sync_err:'Sync failed: {msg}', sync_file:'This page is open as a local file. Google sign-in only works from a web address (https://…).', sync_nocid:'Google sign-in is not configured.',
+    backup_save:'Save backup', backup_open:'Restore from backup', privacy_policy:'Privacy policy',
     tags_all:'Books tagged with all of: {tags}',
     rm_tag:'Remove this tag',
     my_books:'My books', ph_profile:'Search my books…', sort_by:'Sort by', sort_title:'Alphabetical', sort_added:'Date added', sort_rating:'Rating',
@@ -315,10 +302,8 @@ const I18N = {
     ph_text:'Фантлаб: название, автор или ISBN…', ph_tag:'Найти жанр…', mode_text:'Название или автор', mode_tag:'Жанры',
     manual_edit:'Редактировать книгу', manual_update:'Сохранить изменения', manual_remove_cover:'Удалить текущую обложку', manual_required:'Введите название и автора.',
     st_read:'Прочитано', st_reading:'Читаю', st_want:'Хочу прочитать', st_dropped:'Забросил',
-    empty_find:'Введите запрос выше, чтобы найти книгу.', manual_add:'Добавить книгу вручную', manual_title:'Новая книга', manual_hint:'Если книги нет в каталоге, внесите её данные здесь.', manual_name:'Название', manual_author:'Автор', manual_cover:'Обложка (необязательно)', manual_cover_hint:'PNG, JPEG или WebP до 12 МБ. Изображение будет сжато для синхронизации.', manual_cover_error:'Выберите изображение PNG, JPEG или WebP размером меньше 12 МБ.', manual_save:'Добавить в мои книги', manual_default:'Книга появится на полке «Хочу прочитать». Статус можно изменить на следующем экране.', cancel:'Отмена', empty_tag:'Выберите один или несколько тегов выше или введите свой.',
+    empty_find:'Введите запрос выше, чтобы найти книгу.', manual_add:'Добавить книгу вручную', manual_title:'Новая книга', manual_hint:'Если книги нет в каталоге, внесите её данные здесь.', manual_name:'Название', manual_author:'Автор', manual_cover:'Обложка (необязательно)', manual_cover_hint:'PNG, JPEG или WebP до 12 МБ. Bookish уменьшит изображение перед сохранением.', manual_cover_error:'Выберите изображение PNG, JPEG или WebP размером меньше 12 МБ.', manual_save:'Добавить в мои книги', manual_default:'Книга появится на полке «Хочу прочитать». Статус можно изменить на следующем экране.', cancel:'Отмена', empty_tag:'Выберите один или несколько тегов выше или введите свой.',
     searching:'Идёт поиск…', nothing:'Ничего не найдено', err_net:'Не удалось подключиться к онлайн-каталогу. Проверьте соединение и попробуйте снова.',
-    via_google:'Open Library не отвечает, поэтому результаты взяты из Google Книг.',
-    err_google:'Google Книги отклонили запрос (код {code}). Если лимит поиска исчерпан, попробуйте позже.',
     name_ph:'Ваше имя', avatar_change:'Сменить фото', avatar_remove:'Убрать фото', avatar_hint:'Нажмите на картинку, чтобы добавить фото.',
     coll_title:'Коллекции', coll_new:'+ Новая коллекция', coll_empty:'Создавайте свои списки, например «Любимое» или «На лето».',
     coll_new_title:'Новая коллекция', coll_name:'Название', coll_name_ph:'Название коллекции', coll_create:'Создать', coll_untitled:'Без названия',
@@ -326,11 +311,7 @@ const I18N = {
     coll_add_books:'Добавить книги', coll_remove:'Убрать из коллекции', coll_missing:'Этой коллекции больше нет.',
     coll_add:'В коллекцию', sheet_title:'Добавить в коллекцию', coll_none:'Коллекций пока нет. Создайте первую ниже.', done:'Готово',
     coll_hint_empty:'Нажмите +, чтобы добавить книги.', coll_search_ph:'Поиск в этой коллекции…', coll_of:'{n} из {total}',
-    privacy_policy:'Политика конфиденциальности', sync_title:'Синхронизация с Google', sync_signin:'Войти через Google', sync_signout:'Выйти', sync_now:'Синхронизировать',
-    sync_status_off:'Вы не вошли. Книги хранятся только на этом устройстве.', sync_status_in:'Вы вошли как {who}.', sync_last:'Последняя синхронизация: {t}.',
-    sync_pending:'Есть несинхронизированные изменения: нажмите «Синхронизировать».', sync_ok_push:'Сохранено в ваш Google Диск.', sync_ok_pull:'Данные загружены из Google Диска.', sync_uptodate:'Уже синхронизировано.',
-    sync_conflict:'И на этом устройстве, и в Google Диске уже есть данные.\n\nОК: оставить данные этого устройства (заменит копию на Диске).\nОтмена: загрузить копию с Диска (заменит данные этого устройства).',
-    sync_err:'Ошибка синхронизации: {msg}', sync_file:'Страница открыта как локальный файл. Вход через Google работает только с веб-адреса (https://…).', sync_nocid:'Вход через Google не настроен.',
+    backup_save:'Сохранить копию', backup_open:'Восстановить из копии', privacy_policy:'Политика конфиденциальности',
     tags_all:'Книги со всеми тегами: {tags}',
     rm_tag:'Убрать этот тег',
     my_books:'Мои книги', ph_profile:'Поиск по моим книгам…', sort_by:'Сортировка', sort_title:'Алфавит', sort_added:'Дата добавления', sort_rating:'Оценка',
@@ -355,32 +336,47 @@ const SUGGESTED = [['Fiction','Проза'],['Classic literature','Класси�
   ['Horror','Ужасы'],['History','История'],['Philosophy','Философия'],['Poetry','Поэзия'],['Biography','Биографии'],['Russian literature','Русская литература']];
 const API = 'https://openlibrary.org';
 
-let lib = {};
-try { lib = JSON.parse(localStorage.getItem('bookdiary') || '{}'); } catch(e) {}
-const saveLib = () => { try { localStorage.setItem('bookdiary', JSON.stringify(lib)); } catch(e) {} touch(); };
-// drop the old built-in test book if it was saved on this device
-Object.keys(lib).forEach(k => { if (k.startsWith('local-')) delete lib[k]; });
-// older saves have no “date added”: keep their existing order
-{ const ks = Object.keys(lib), t0 = Date.now();
-  ks.forEach((k, i) => { if (!lib[k].added) lib[k].added = t0 - (ks.length - i) * 1000; }); }
-saveLib();
-
+// Pin the previously visible library once, without mixing different people's records.
+const localSlotKey = 'bookdiary_local_slot';
+let prefix = localStorage.getItem(localSlotKey);
+if (prefix === null) {
+  const previous = JSON.parse(localStorage.getItem('bookdiary_profiles_v1') || 'null');
+  const email = (localStorage.getItem('bookdiary_gwho') || '').trim().toLowerCase();
+  prefix = previous ? previous[email] ?? ('bookish:' + (email || 'guest') + ':') : '';
+  localStorage.setItem(localSlotKey, prefix);
+}
+const rd = k => localStorage.getItem(prefix + k) || '';
+function wr(k, value) {
+  if (value) localStorage.setItem(prefix + k, value);
+  else localStorage.removeItem(prefix + k);
+}
+let lib, notes, collections;
+const cache = {};
+function readLibrary() {
+  lib = JSON.parse(rd('bookdiary') || '{}');
+  notes = JSON.parse(rd('bookdiary_notes') || '{}');
+  collections = JSON.parse(rd('bookdiary_collections') || '[]');
+  if (!Array.isArray(collections)) collections = [];
+  const keys = Object.keys(lib), now = Date.now();
+  keys.forEach((id, i) => {
+    if (id.startsWith('local-')) delete lib[id];
+    else if (!lib[id].added) lib[id].added = now - (keys.length - i) * 1000;
+  });
+  rebuildCache();
+}
+function rebuildCache() {
+  for (const id of Object.keys(cache)) delete cache[id];
+  collections.forEach(c => c.books.forEach(b => { cache[b.id] = b; }));
+}
+readLibrary();
+const saveLib = () => { wr('bookdiary', JSON.stringify(lib)); };
+const saveNotes = () => { wr('bookdiary_notes', JSON.stringify(notes)); };
+const saveColl = () => { wr('bookdiary_collections', JSON.stringify(collections)); };
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-let notes = {};
-try { notes = JSON.parse(localStorage.getItem('bookdiary_notes') || '{}'); } catch(e) {}
-const saveNotes = () => { try { localStorage.setItem('bookdiary_notes', JSON.stringify(notes)); } catch(e) {} touch(); };
-
-const cache = {};
-
-let collections = [];   // own lists of books: [{id, name, books: [book snapshots]}]
-try { collections = JSON.parse(localStorage.getItem('bookdiary_collections') || '[]'); } catch(e) {}
-if (!Array.isArray(collections)) collections = [];
-const saveColl = () => { try { localStorage.setItem('bookdiary_collections', JSON.stringify(collections)); } catch(e) {} touch(); };
-collections.forEach(c => c.books.forEach(b => { cache[b.id] = cache[b.id] || b; }));
 let mode = 'text', q = '', shelf = 'reading', view = 'find';
 const TAGPAIRS = SUGGESTED;
-let tags = [], lastKey = '', viaGoogle = false, errCode = '';
+let tags = [], lastKey = '';
 const memo = new Map();   // finished searches, so the same search is never sent twice   // tags: chosen tags (tag mode); q: what is typed in the box
 let results = [], loading = false, err = '', tok = 0, savedY = 0, nav = 0;
 let manualOpen = false;
@@ -394,7 +390,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const curId = () => (location.hash.match(/^#\/(?:book|notes)\/([\w-]+)/) || [])[1];
 const PENCIL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
-const coverUrl = b => !b.cover ? '' : typeof b.cover === 'string' ? b.cover : `https://covers.openlibrary.org/b/id/${b.cover}-M.jpg`;
+const coverUrl = b => {
+  if (!b.cover) return '';
+  const src = typeof b.cover === 'string' ? b.cover : `https://covers.openlibrary.org/b/id/${b.cover}-M.jpg`;
+  return esc(src);
+};
 
 function toBook(d){
   return {id:d.key.replace('/works/',''), title:d.title||'Untitled', authors:(d.author_name||[]).slice(0,3),
@@ -402,6 +402,13 @@ function toBook(d){
 }
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
+function catalogueLink(id) {
+  let match;
+  const label = ui === 'ru' ? 'Источник' : 'Source';
+  if ((match = /^fl-(work-)?(\d+)$/.exec(id))) return '<a href="https://fantlab.ru/' + (match[1] ? 'work' : 'edition') + match[2] + '">' + label + ': ФантЛаб</a>';
+  if (/^OL\d+W$/.test(id)) return '<a href="https://openlibrary.org/works/' + id + '">Open Library</a>';
+  return '';
+}
 function cardHTML(b, badge, rating = !badge){
   const st = badge && lib[b.id]?.status;
   const rt = rating && lib[b.id]?.rating;
@@ -482,10 +489,11 @@ function renderFind(){
   let body;
   if (!has) body = `<div class="msg">${tr(mode === 'tag' ? 'empty_tag' : 'empty_find')}</div>`;
   else if (loading) body = `<div class="msg">${tr('searching')}</div>`;
-  else if (err) body = `<div class="msg">${esc(tr(err, {code: errCode}))}</div>`;
+  else if (err) body = `<div class="msg">${esc(tr(err))}</div>`;
   else if (!results.length) body = `<div class="msg">${tr('nothing')}</div>`;
   else {
-    body = (viaGoogle ? `<div class="note">${tr('via_google')}</div>` : '') +
+    body =
+      (results.some(b => b.id.startsWith('fl-')) ? '<p class="hint"><a href="https://fantlab.ru/">Источник: ФантЛаб</a></p>' : '') +
       (act.length > 1 ? `<div class="note">${esc(tr('tags_all', {tags: act.map(tagLabel).join(', ')}))}</div>` : '') +
       `<div class="grid">${results.slice(0, visibleCount).map(b => cardHTML(b, true)).join('')}</div>` +
       (moreFailed ? `<div class="note">${tr('err_net')}</div>` : '') +
@@ -500,23 +508,19 @@ function renderFind(){
 
 const FIELDS = 'key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject';
 
-async function olSearch(query, sort = '', page = 1){
-  const r = await fetch(`${API}/search.json?q=${encodeURIComponent(query)}&limit=50&page=${page}${sort}&fields=${FIELDS}`);
-  if (!r.ok) throw new Error('bad status');
-  const data = await r.json();
-  return {books:(data.docs || []).map(toBook), next:data.docs?.length && page * 50 < data.numFound ? () => olSearch(query, sort, page + 1) : null};
+function rankOlText(books, term){
+  if (!term) return books;
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const phrase = ' ' + normalize(term) + ' ';
+  const matches = book => [book.title, ...book.authors].some(value => (' ' + normalize(value) + ' ').includes(phrase));
+  return books.sort((a,b) => Number(matches(b)) - Number(matches(a)));
 }
 
-const gbBook = v => { const i = v.volumeInfo || {};
-  return {id:'gb-'+v.id, title:i.title||'Untitled', authors:(i.authors||[]).slice(0,3), year:(i.publishedDate||'').slice(0,4),
-    pages:i.pageCount||'', cover:(i.imageLinks?.thumbnail||'').replace('http://','https://'), subjects:(i.categories||[]).slice(0,6),
-    desc:(i.description||'').replace(/<[^>]+>/g,' ').trim().slice(0,700)}; };
-
-async function gbSearch(query, offset = 0){
-  const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=40&startIndex=${offset}`);
-  if (!r.ok) throw Object.assign(new Error('Google Books error'), {status: r.status});
+async function olSearch(query, page = 1, term = ''){
+  const r = await fetch(`${API}/search.json?q=${encodeURIComponent(query)}&limit=50&page=${page}&sort=readinglog&fields=${FIELDS}`);
+  if (!r.ok) throw new Error('bad status');
   const data = await r.json();
-  return {books:(data.items || []).map(gbBook), next:data.items?.length === 40 ? () => gbSearch(query, offset + 40) : null};
+  return {books:rankOlText((data.docs || []).map(toBook), term), next:data.docs?.length && page * 50 < data.numFound ? () => olSearch(query, page + 1, term) : null};
 }
 
 const fantlabAuthorPrefix = /^=?[аa]:\s*/i;
@@ -526,7 +530,9 @@ const normalizeFantlabName = name => name.toLowerCase().replace(/ё/g, 'е').rep
 
 function matchesFantlabAuthor(name, query){
   const author = normalizeFantlabName(name);
-  return author === query || (!query.includes(' ') && author.endsWith(' ' + query));
+  const words = author.split(' '), wanted = query.split(' ');
+  return author === query || (wanted.length === 1 ? words.includes(query) :
+    wanted.every(word => words.includes(word)) && wanted.includes(words[words.length - 1]));
 }
 
 const fantlabCover = edition => `https://fantlab.ru/images/editions/big/${edition}`;
@@ -550,24 +556,27 @@ async function fetchFantlabEditions(query, page = 1){
       subjects: []
     };
   });
-  return {books, more: data.matches.length > 0 && page * 25 < Math.min(Number(data.total_found), 1000)};
+  return {books, total:Number(data.total_found) || books.length, more: data.matches.length > 0 && page * 25 < Math.min(Number(data.total_found), 1000)};
 }
 
 function isAstEdition(book){
-  return /(?:^|[^\p{L}\p{N}-])АСТ(?=$|[^\p{L}\p{N}-])/iu.test(book.publisher);
+  return /(?:^|[^\p{L}\p{N}-])АСТ(?=$|-|[^\p{L}\p{N}-])/iu.test(book.publisher);
 }
 
-async function fantlabPage(query, page, general, ast, first){
+async function fantlabPage(query, page, general, ast, first, series = ''){
   const [base, extra] = await Promise.all([
     first || (general ? fetchFantlabEditions(query, page) : {books:[]}),
     ast ? fetchFantlabEditions(query + ' @publisher АСТ', page).catch(() => ({books:[]})) : {books:[]}
   ]);
-  const books = mergeFantlab([...base.books, ...extra.books.filter(isAstEdition)]);
-  return {books, next:base.more || extra.more ? () => fantlabPage(query, page + 1, base.more, extra.more) : null};
+  const author = query.startsWith('@autors ') ? normalizeFantlabName(query.slice('@autors '.length)) : '';
+  const books = mergeFantlab([...base.books, ...extra.books.filter(isAstEdition)], author, series);
+  return {books, author, series, next:base.more || extra.more ? () => fantlabPage(query, page + 1, base.more, extra.more, null, series) : null};
 }
-function mergeFantlab(books){
+function mergeFantlab(books, author = '', series = ''){
   const unique = [...new Map(books.map(b => [b.id,b])).values()];
-  return distinctFantlabBooks(unique.sort((a,b) => Number(isAstEdition(b)) - Number(isAstEdition(a))));
+  const byAuthor = b => author && b.authors.some(name => matchesFantlabAuthor(name, author)) ? 1 : 0;
+  const inSeries = b => series && normalizeFantlabName(b.title).startsWith(series + ' и ') ? 1 : 0;
+  return distinctFantlabBooks(unique.sort((a,b) => byAuthor(b) - byAuthor(a) || inSeries(b) - inSeries(a) || Number(isAstEdition(b)) - Number(isAstEdition(a))));
 }
 
 function distinctFantlabBooks(books){
@@ -626,15 +635,21 @@ async function searchFantlab(term){
     const authorBooks = await fetchFantlabEditions(authorQuery).catch(() => ({books:[]}));
     const query = normalizeFantlabName(author);
     if (authorBooks.books.some(book => book.authors.some(name => matchesFantlabAuthor(name, query)))) {
-      // Character names can also appear as authors of companion books.
-      if (query.includes(' ')) {
-        const titleQuery = '@name ' + term;
-        const titles = await fetchFantlabEditions(titleQuery).catch(() => null);
-        if (titles?.books.some(book => normalizeFantlabName(book.title).startsWith(query))) {
-          return fantlabPage(titleQuery, 1, true, true, titles);
-        }
+      const titleQuery = '@name ' + term;
+      const titles = await fetchFantlabEditions(titleQuery).catch(() => null);
+      // A character may be credited on companion books. Prefer a title series
+      // when it dominates the catalogue and has several distinct continuations.
+      if (titles && titles.total > authorBooks.total * 3) {
+        const series = titles.books.filter(b => normalizeFantlabName(b.title).startsWith(query + ' и '));
+        if (new Set(series.map(b => normalizeFantlabName(b.title))).size >= 2)
+          return fantlabPage(titleQuery, 1, true, true, titles, query);
       }
-      return fantlabPage(authorQuery, 1, true, true, authorBooks);
+      const attachTitles = page => ({
+        ...page, author:query,
+        next:page.next ? async () => attachTitles(await page.next()) :
+          titles?.books.length ? () => fantlabPage(titleQuery, 1, true, true, titles) : null
+      });
+      return attachTitles(await fantlabPage(authorQuery, 1, true, true, authorBooks));
     }
   }
 
@@ -646,17 +661,11 @@ async function searchBooks(term, m = mode){
   const subjects = m === 'tag'
     ? activeTags().map(tag => 'subject:"' + tag.replace(/[\\"]/g, '\\$&') + '"')
     : [];
-  if (ui === 'en') {
-    const query = m === 'tag' ? subjects.join(' AND ') : term;
-    try {
-      const page = await olSearch(query, '&sort=readinglog').catch(() => olSearch(query));
-      return {...page, viaGoogle: false};
-    } catch (error) {
-      // Google Books remains the fallback if Open Library is unavailable.
-    }
-  }
-  const query = m === 'tag' ? subjects.join(' ') : term;
-  return {...await gbSearch(query), viaGoogle: ui === 'en'};
+  const query = m === 'tag' ? subjects.join(' AND ') : term;
+  if (m === 'tag' || /^[\dXx\s-]+$/.test(query)) return olSearch(query);
+  const phrase = '"' + query.replace(/[\\"]/g, '\\$&') + '"';
+  const matches = await olSearch('title:(' + phrase + ') OR author:(' + phrase + ')', 1, query);
+  return matches.books.length ? matches : olSearch(query, 1, query);
 }
 
 async function search(term){
@@ -664,7 +673,7 @@ async function search(term){
   if (ui === 'ru' && mode === 'tag') { tok++; visibleCount = 20; loadingMore = false; lastKey = ''; renderFind(); return; }
   const list = mode === 'tag' ? activeTags() : [];
   const waitingForAuthor = ui === 'ru' && fantlabAuthorPrefix.test(q) && !q.replace(fantlabAuthorPrefix, '').trim();
-  if (mode === 'tag' ? !list.length : !q || waitingForAuthor) { tok++; results = []; viaGoogle = false; loading = false; err = ''; lastKey = ''; renderFind(); return; }
+  if (mode === 'tag' ? !list.length : !q || waitingForAuthor) { tok++; results = []; loading = false; err = ''; lastKey = ''; renderFind(); return; }
   const key = ui + '|' + mode + '|' + (mode === 'tag' ? list.map(x => x.toLowerCase()).join('|') : q);
   if (key === lastKey && !err) { renderFind(); return; }   // same search as before
   lastKey = key; visibleCount = 20; nextPage = null; moreFailed = false; loadingMore = false;
@@ -673,8 +682,8 @@ async function search(term){
   let remote = memo.get(key) || null, fail = null;
   if (!remote) { try { remote = await searchBooks(q); } catch(e) { fail = e; } }
   if (t !== tok) return;
-  if (remote) { memo.set(key, remote); results = remote.books; nextPage = remote.next; viaGoogle = remote.viaGoogle; }
-  else { results = []; viaGoogle = false; err = fail?.status ? 'err_google' : 'err_net'; errCode = fail?.status || ''; }
+  if (remote) { memo.set(key, remote); results = remote.books; nextPage = remote.next; }
+  else { results = []; err = 'err_net'; }
   results.forEach(b => cache[b.id] = b);
   loading = false; renderFind();
 }
@@ -691,7 +700,9 @@ async function showMore(){
       const page = await nextPage();
       if (token !== tok) return;
       const all = [...results, ...page.books];
-      results = ui === 'ru' ? mergeFantlab(all) : [...new Map(all.map(b => [b.id,b])).values()];
+      const first = memo.get(lastKey);
+      results = ui === 'ru' ? mergeFantlab(all, first?.author, first?.series)
+        : rankOlText([...new Map(all.map(b => [b.id,b])).values()], mode === 'text' ? q : '');
       nextPage = page.next;
       page.books.forEach(b => cache[b.id] = b);
     }
@@ -803,6 +814,7 @@ async function openDetail(id){
       </div>
       <div class="info">
         <h2>${esc(b.title)}</h2>
+        ${catalogueLink(b.id) ? `<p class="hint">${catalogueLink(b.id)}</p>` : ''}
         ${b.authors.length ? `<p class="by">${esc(b.authors.join(', '))}</p>` : ''}
         ${meta ? `<p class="meta">${esc(meta)}</p>` : ''}
         ${id.startsWith('manual-') ? `<details class="manual-edit" id="manualEdit">
@@ -920,7 +932,8 @@ async function openNotes(id){
   const img = b.cover ? `<img src="${coverUrl(b)}" alt="" onerror="this.remove()">` : '';
   box.innerHTML = `<button class="back" id="nback">${tr('back')}</button>
     <div class="nhead"><div class="cov">${esc(b.title[0].toUpperCase())}${img}</div>
-      <div><h2>${esc(b.title)}</h2>${b.authors.length ? `<p>${esc(b.authors.join(', '))}</p>` : ''}</div></div>
+      <div><h2>${esc(b.title)}</h2>
+        ${catalogueLink(b.id) ? `<p class="hint">${catalogueLink(b.id)}</p>` : ''}${b.authors.length ? `<p>${esc(b.authors.join(', '))}</p>` : ''}</div></div>
     <label class="nlabel" for="nt">${tr('my_notes')}</label>
     <textarea id="nt" placeholder="${tr('notes_ph')}"></textarea>
     <div class="nstatus" id="ns"></div>`;
@@ -1102,10 +1115,10 @@ function paintAvatar(img){
 }
 function loadProfileCard(){
   let name = '', img = '';
-  try { name = localStorage.getItem('bookdiary_name') || ''; img = localStorage.getItem('bookdiary_avatar') || ''; } catch(e) {}
+  try { name = rd('bookdiary_name') || ''; img = rd('bookdiary_avatar') || ''; } catch(e) {}
   $('pname').value = name; paintAvatar(img);
 }
-$('pname').addEventListener('input', e => { try { localStorage.setItem('bookdiary_name', e.target.value.trim()); } catch(err) {} touch(); });
+$('pname').addEventListener('input', e => { wr('bookdiary_name', e.target.value.trim()); });
 $('avatar').addEventListener('click', () => $('avatarfile').click());
 $('avatarfile').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -1113,18 +1126,19 @@ $('avatarfile').addEventListener('change', e => {
   rd.onload = () => {
     const im = new Image();
     im.onload = () => {   // centre-crop to a 256 px square so it stays small
+     
       const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
       const m = Math.min(im.width, im.height);
       c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, n, n);
       const url = c.toDataURL('image/jpeg', 0.85);
-      try { localStorage.setItem('bookdiary_avatar', url); } catch(err) {} touch();
+      wr('bookdiary_avatar', url);
       paintAvatar(url); e.target.value = '';
     };
     im.src = rd.result;
   };
   rd.readAsDataURL(f);
 });
-$('avatarrm').addEventListener('click', () => { try { localStorage.removeItem('bookdiary_avatar'); } catch(e) {} touch(); paintAvatar(''); });
+$('avatarrm').addEventListener('click', () => { wr('bookdiary_avatar', ''); paintAvatar(''); });
 
 /* ---------- collections ---------- */
 const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -1253,7 +1267,7 @@ function renderCollAdd(box, c){
     <div id="cres"></div>`;
   $('cback').onclick = () => goBack('#/collection/' + c.id);
   let found = [], seq = 0, timer;
-  const rows = () => { $('cres').innerHTML = found.length ? found.map(b => { const on = inColl(c, b.id);
+  const rows = () => { $('cres').innerHTML = found.length ? (found.some(b => b.id.startsWith('fl-')) ? '<p class="hint"><a href="https://fantlab.ru/">Источник: ФантЛаб</a></p>' : '') + found.map(b => { const on = inColl(c, b.id);
     const img = b.cover ? `<img src="${coverUrl(b)}" alt="" loading="lazy" onerror="this.remove()">` : '';
     return `<button class="arow" data-aid="${esc(b.id)}" aria-pressed="${on}"><span class="athumb">${img}</span><span class="ainfo"><span class="t">${esc(b.title)}</span><span class="a">${esc(b.authors.join(', '))}</span></span><span class="abtn">${on ? '✓' : '+'}</span></button>`;
   }).join('') : `<div class="msg">${tr('nothing')}</div>`; };
@@ -1264,7 +1278,7 @@ function renderCollAdd(box, c){
     let r = null, fail = null;
     try { r = await searchBooks(term, 'text'); } catch(e) { fail = e; }
     if (my !== seq) return;
-    if (!r) { $('cres').innerHTML = `<div class="msg">${esc(tr(fail && fail.status ? 'err_google' : 'err_net', {code: fail && fail.status}))}</div>`; return; }
+    if (!r) { $('cres').innerHTML = `<div class="msg">${esc(tr('err_net'))}</div>`; return; }
     found = r.books; found.forEach(b => { cache[b.id] = b; }); rows();
   };
   $('cq').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => run(e.target.value), ui === 'ru' ? 650 : 350); });
@@ -1278,124 +1292,108 @@ function renderCollAdd(box, c){
   $('cq').focus();
 }
 
-/* ---------- Google account + sync: data lives in a hidden app folder of the user's own Google Drive ---------- */
-const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata openid email profile';
-const GOOGLE_CLIENT_ID = '548082581641-st0up0o6bnptaa04pvgka77cp2egh3fc.apps.googleusercontent.com';
-const DRIVE = 'https://www.googleapis.com/drive/v3', UPLOAD = 'https://www.googleapis.com/upload/drive/v3', DRIVE_FILE = 'readers-diary.json';
-let gToken = '', gExp = 0, pushTimer = 0, pushDelay = 4000, syncBusy = false;
-const rd = k => { try { return localStorage.getItem(k) || ''; } catch(e) { return ''; } };
-const wr = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch(e) {} };
-const getClientId = () => rd('bookdiary_cid') || GOOGLE_CLIENT_ID;
-const tokenOk = () => !!gToken && Date.now() < gExp - 60000;
-const errText = e => e && e.status ? 'HTTP ' + e.status : (e && e.message) || String(e);
-
-function touch(){   // called after every change to the data
-  if (booting) return;
-  wr('bookdiary_dirty', '1');   // something changed on this device since the last sync
-  clearTimeout(pushTimer);
-  if (rd('bookdiary_gwho')) pushTimer = setTimeout(() => syncNow(false), pushDelay);
+function libraryBackup() {
+  return {format:'Bookish', version:1, lib, notes, collections, name:rd('bookdiary_name'), avatar:rd('bookdiary_avatar')};
 }
-const snapshot = mod => ({v:1, mod, lib, notes, collections, name: rd('bookdiary_name'), avatar: rd('bookdiary_avatar')});
-const isEmptyLocal = () => !Object.keys(lib).length && !Object.keys(notes).length && !collections.length && !rd('bookdiary_name') && !rd('bookdiary_avatar');
-function applySnapshot(d){
-  lib = d.lib || {}; notes = d.notes || {}; collections = Array.isArray(d.collections) ? d.collections : [];
-  wr('bookdiary', JSON.stringify(lib)); wr('bookdiary_notes', JSON.stringify(notes)); wr('bookdiary_collections', JSON.stringify(collections));
-  wr('bookdiary_name', d.name || ''); wr('bookdiary_avatar', d.avatar || ''); wr('bookdiary_dirty', '');
-  collections.forEach(c => c.books.forEach(b => { cache[b.id] = cache[b.id] || b; }));
-  loadProfileCard(); route();
+function checkBackup(data) {
+  const valid = condition => { if (!condition) throw Error('format'); };
+  const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const id = v => typeof v === 'string' && /^[\w-]+$/.test(v) && !(v in Object.prototype);
+  const strings = list => Array.isArray(list) && list.every(v => typeof v === 'string');
+  const image = v => typeof v === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v);
+  function catalogCover(value) {
+    if (typeof value !== 'string') return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+        ['covers.openlibrary.org','fantlab.ru','books.google.com','books.googleusercontent.com'].includes(url.hostname);
+    } catch { return false; }
+  }
+  function book(b) {
+    if (record(b) && b.subjects == null) b.subjects = [];
+    valid(record(b) && id(b.id) && typeof b.title === 'string' && b.title.length && strings(b.authors) && strings(b.subjects));
+    valid(b.status === undefined || ['reading','read','want','dropped'].includes(b.status));
+    valid(b.rating == null || (Number.isFinite(b.rating) && b.rating >= 0 && b.rating <= 10));
+    valid(b.added == null || Number.isFinite(b.added));
+    valid(b.cover == null || b.cover === '' || (Number.isSafeInteger(b.cover) && b.cover >= 0) || image(b.cover) || catalogCover(b.cover));
+    for (const k of ['started','finished']) valid(!b[k] || /^\d{4}-\d{2}-\d{2}$/.test(b[k]));
+    for (const k of ['cover','pages','year','publisher','desc']) valid(b[k] == null || ['string','number'].includes(typeof b[k]));
+  }
+  valid(record(data) && data.format === 'Bookish' && data.version === 1 && record(data.lib) && record(data.notes) && Array.isArray(data.collections));
+  valid(typeof data.name === 'string' && typeof data.avatar === 'string' && (!data.avatar || image(data.avatar)));
+  for (const [key,b] of Object.entries(data.lib)) { book(b); valid(key === b.id && b.status !== undefined); }
+  for (const [key,n] of Object.entries(data.notes)) valid(id(key) && typeof n === 'string');
+  valid(new Set(data.collections.map(c => c?.id)).size === data.collections.length);
+  for (const c of data.collections) {
+    valid(record(c) && id(c.id) && typeof c.name === 'string' && Array.isArray(c.books));
+    c.books.forEach(book);
+    valid(new Set(c.books.map(b => b.id)).size === c.books.length);
+  }
 }
-
-function loadGis(){
-  if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
-  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = ok; sc.onerror = () => no(new Error('Google sign-in script not reachable')); document.head.appendChild(sc); });
-}
-function getToken(){
-  if (tokenOk()) return Promise.resolve(gToken);
-  return loadGis().then(() => new Promise((ok, no) => {
-    google.accounts.oauth2.initTokenClient({
-      client_id: getClientId(), scope: GSCOPE,
-      callback: r => { if (r.error) return no(new Error(r.error)); gToken = r.access_token; gExp = Date.now() + (r.expires_in || 3600) * 1000; ok(gToken); },
-      error_callback: e => no(new Error(e.type || 'sign-in window closed')),
-    }).requestAccessToken({prompt: ''});
-  }));
-}
-async function gfetch(url, opt = {}){
-  const r = await fetch(url, {...opt, headers: {Authorization: 'Bearer ' + gToken, ...(opt.headers || {})}});
-  if (!r.ok) { if (r.status === 401) gToken = ''; throw Object.assign(new Error('Google ' + r.status), {status: r.status}); }
-  return r;
-}
-async function driveRead(){
-  const q = encodeURIComponent("name='" + DRIVE_FILE + "'");
-  const f = ((await (await gfetch(`${DRIVE}/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files || [])[0];
-  if (!f) return {id: null, data: null};
-  return {id: f.id, data: await (await gfetch(`${DRIVE}/files/${f.id}?alt=media`)).json()};
-}
-async function driveWrite(id, data){
-  const body = JSON.stringify(data);
-  if (id) return gfetch(`${UPLOAD}/files/${id}?uploadType=media`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body});
-  const bd = 'rd' + Date.now(), meta = JSON.stringify({name: DRIVE_FILE, parents: ['appDataFolder']});
-  return gfetch(`${UPLOAD}/files?uploadType=multipart`, {method: 'POST', headers: {'Content-Type': 'multipart/related; boundary=' + bd},
-    body: `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`});
-}
-
-function paintSync(msg){
-  const who = rd('bookdiary_gwho'), last = +rd('bookdiary_synced_at') || 0;
-  $('gsign').textContent = tr(who ? 'sync_signout' : 'sync_signin');
-  $('gsync').hidden = !who;
-  $('syncstate').textContent = who ? tr('sync_status_in', {who}) + (last ? ' ' + tr('sync_last', {t: new Date(last).toLocaleString(ui === 'ru' ? 'ru-RU' : 'en-GB', {dateStyle: 'medium', timeStyle: 'short'})}) : '') : tr('sync_status_off');
-  $('syncmsg').textContent = msg || '';
-}
-async function syncNow(manual){
-  if (syncBusy) return; syncBusy = true;
-  try {
-    if (!tokenOk()) { if (!manual) { paintSync(tr('sync_pending')); return; } await getToken(); }
-    const remote = await driveRead(), dirty = rd('bookdiary_dirty') === '1', synced = +rd('bookdiary_synced') || 0, empty = isEmptyLocal();
-    const rmod = remote.data ? (remote.data.mod || 0) : 0;
-    let act = 'none';
-    if (!remote.data) act = empty ? 'none' : 'push';
-    else if (empty) act = 'pull';
+function importLibrary(data) {
+  checkBackup(data);
+  const mergedNotes = {...notes};
+  for (const [key,value] of Object.entries(data.notes)) {
+    const current = mergedNotes[key] || '';
+    if (!current) mergedNotes[key] = value;
+    else if (value && current !== value && !current.endsWith('\n\n' + value)) mergedNotes[key] += '\n\n' + value;
+  }
+  const lists = collections.map(c => ({...c,books:[...c.books]}));
+  for (const c of data.collections) {
+    const existing = lists.find(item => item.id === c.id);
+    if (!existing) lists.push(c);
     else {
-      const rc = rmod !== synced;   // the Drive copy was saved by another device since we last looked
-      if (!synced || (dirty && rc)) {   // first sign-in with data on both sides, or both sides changed
-        if (!manual) { paintSync(tr('sync_pending')); return; }
-        act = confirm(tr('sync_conflict')) ? 'push' : 'pull';
-      } else act = dirty ? 'push' : rc ? 'pull' : 'none';
+      const saved = new Set(existing.books.map(b => b.id));
+      for (const b of c.books) if (!saved.has(b.id)) existing.books.push(b);
     }
-    if (act === 'push') {
-      const mod = Math.max(Date.now(), rmod + 1);
-      await driveWrite(remote.id, snapshot(mod));
-      wr('bookdiary_synced', String(mod)); wr('bookdiary_dirty', ''); wr('bookdiary_synced_at', String(Date.now()));
-      paintSync(tr('sync_ok_push'));
-    } else if (act === 'pull') {
-      applySnapshot(remote.data); wr('bookdiary_synced', String(remote.data.mod || 0)); wr('bookdiary_synced_at', String(Date.now()));
-      paintSync(tr('sync_ok_pull'));
-    } else paintSync(manual ? tr('sync_uptodate') : '');
-  } catch(e) { paintSync(tr('sync_err', {msg: errText(e)})); }
-  finally { syncBusy = false; }
-}
-async function signIn(){
-  if (location.protocol === 'file:') return paintSync(tr('sync_file'));
-  if (!getClientId()) return paintSync(tr('sync_nocid'));
+  }
+  const values = {bookdiary:JSON.stringify({...data.lib,...lib}),bookdiary_notes:JSON.stringify(mergedNotes),
+    bookdiary_collections:JSON.stringify(lists),bookdiary_name:rd('bookdiary_name') || data.name,bookdiary_avatar:rd('bookdiary_avatar') || data.avatar};
+  const undo = [];
   try {
-    await getToken();
-    const u = await (await gfetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();
-    wr('bookdiary_gwho', u.email || u.name || 'Google'); paintSync();
-    syncBusy = false; await syncNow(true);
-  } catch(e) { paintSync(tr('sync_err', {msg: errText(e)})); }
+    for (const [key,value] of Object.entries(values)) {
+      const previous = rd(key);
+      if (value !== previous) { wr(key,value); undo.push([key,previous]); }
+    }
+  } catch (error) { for (const [k,v] of undo.reverse()) wr(k,v); throw error; }
+  readLibrary(); loadProfileCard(); renderProfile();
 }
-function signOut(){
-  try { if (gToken && window.google) google.accounts.oauth2.revoke(gToken, () => {}); } catch(e) {}
-  gToken = ''; gExp = 0; ['bookdiary_gwho', 'bookdiary_synced', 'bookdiary_synced_at'].forEach(k => wr(k, '')); paintSync();
-}
-$('gsign').addEventListener('click', () => { rd('bookdiary_gwho') ? signOut() : signIn(); });
-$('gsync').addEventListener('click', () => syncNow(true));
-// Refresh this device from Drive while the app is open and its short-lived OAuth token is valid.
-const refreshFromDrive = () => {
-  if (document.visibilityState === 'visible' && rd('bookdiary_gwho') && tokenOk()) syncNow(false);
+const backupText = (ru,en) => ui === 'ru' ? ru : en;
+const backupMessage = text => { $('backupStatus').textContent = text; };
+$('backupSave').onclick = () => {
+  backupMessage('');
+  try {
+    const file = new Blob([JSON.stringify(libraryBackup())], {type:'application/json'});
+    const link = document.createElement('a');
+    link.download = 'Bookish-' + new Date().toISOString().slice(0,10) + '.json';
+    link.href = URL.createObjectURL(file);
+    document.body.appendChild(link);
+    try {
+      link.click();
+      backupMessage(backupText('Проверьте загрузки браузера.','Check your browser downloads.'));
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    }
+  } catch {
+    backupMessage(backupText('Не удалось скачать копию.','Could not download backup.'));
+  }
 };
-setInterval(refreshFromDrive, 15000);
-document.addEventListener('visibilitychange', refreshFromDrive);
-window.addEventListener('focus', refreshFromDrive);
+$('backupOpen').onclick = () => { backupMessage(''); $('backupFile').click(); };
+$('backupFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    if (file.size > 32*1024*1024) throw Error('size');
+    const data = JSON.parse(await file.text());
+    checkBackup(data);
+    const books = Object.keys(data.lib).length, count = Object.keys(data.notes).length;
+    if (!confirm(backupText('Книг в копии: '+books+'. Заметок: '+count+'. Добавить записи в библиотеку? Ваши текущие записи сохранятся.',
+      'Backup contains '+books+' books and '+count+' notes. Add to your library and keep existing entries?'))) return;
+    importLibrary(data); backupMessage(backupText('Библиотека восстановлена.','Library restored.'));
+  } catch (error) { backupMessage(error.name === 'QuotaExceededError' ? backupText('Недостаточно места для восстановления.','Not enough storage to restore.') :
+    backupText('Не удалось восстановить библиотеку. Проверьте файл копии Bookish.','Could not restore. Check your Bookish backup file.')); }
+};
+
 
 function applyStatic(){
   document.documentElement.lang = ui;
@@ -1404,7 +1402,7 @@ function applyStatic(){
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = tr(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', tr(el.dataset.i18nAria)));
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === ui));
-  syncMode(); paintSync();
+  syncMode();
 }
 $('lang').addEventListener('click', e => {
   const l = e.target.closest('[data-lang]')?.dataset.lang;
@@ -1416,11 +1414,9 @@ $('lang').addEventListener('click', e => {
 loadProfileCard();
 applyStatic();
 route();
-if (getClientId() && location.protocol !== 'file:') loadGis().catch(() => {});   // ready before the first tap
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/readers-diary/sw.js').catch(() => {});
-booting = false;
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
-
-
